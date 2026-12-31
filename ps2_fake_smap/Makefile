@@ -1,5 +1,5 @@
 IOP_BIN = fake_smap.irx
-IOP_OBJS = fake_smap.o imports.o
+IOP_OBJS = fake_smap.o exports.o imports.o
 
 IOP_CFLAGS += -Wall -Wextra -O2 -fno-builtin
 IOP_LDFLAGS += -s

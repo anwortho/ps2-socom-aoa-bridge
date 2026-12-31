@@ -1,0 +1,14 @@
+DECLARE_EXPORT_TABLE(fakesmap, 1, 1)
+    DECLARE_EXPORT(_start)
+    DECLARE_EXPORT(_retonly)
+    DECLARE_EXPORT(_retonly)
+    DECLARE_EXPORT(_retonly)
+    DECLARE_EXPORT(fake_smap_get_mac)
+    DECLARE_EXPORT(fake_smap_get_link_status)
+    DECLARE_EXPORT(fake_smap_tx_eth)
+    DECLARE_EXPORT(fake_smap_rx_eth)
+    DECLARE_EXPORT(fake_smap_get_stats)
+    DECLARE_EXPORT(fake_smap_send_arp_probe)
+END_EXPORT_TABLE
+
+void _retonly(void) {}
