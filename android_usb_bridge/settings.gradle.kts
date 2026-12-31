@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "OptiCraftPs2UsbBridge"
+rootProject.name = "Ps2AoaNetBridge"
 include(":app")

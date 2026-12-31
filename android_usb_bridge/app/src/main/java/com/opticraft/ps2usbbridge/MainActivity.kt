@@ -8,14 +8,14 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.hardware.usb.UsbAccessory
 import android.hardware.usb.UsbManager
-import android.os.Build
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import android.view.WindowManager
-import android.os.Handler
-import android.os.Looper
 import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -41,16 +41,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvLog: TextView
     private lateinit var btnCloseSockets: Button
     private lateinit var btnCycleDns: Button
-    private lateinit var btnModeAuto: Button
-    private lateinit var btnMode125: Button
-    private lateinit var btnMode189: Button
     private lateinit var btnCycleChunk: Button
     private lateinit var btnCycleRxBuf: Button
     private lateinit var btnCycleConnTo: Button
     private lateinit var btnCycleReadTo: Button
-    private lateinit var btnToggleEntities: Button
     private lateinit var btnToggleLowRam: Button
-    private lateinit var btnClearCache: Button
     private lateinit var btnResetStats: Button
     private lateinit var btnDisconnect: Button
     private lateinit var usbManager: UsbManager
@@ -122,16 +117,11 @@ class MainActivity : AppCompatActivity() {
         tvLog = findViewById(R.id.tvLog)
         btnCloseSockets = findViewById(R.id.btnCloseSockets)
         btnCycleDns = findViewById(R.id.btnCycleDns)
-        btnModeAuto = findViewById(R.id.btnModeAuto)
-        btnMode125 = findViewById(R.id.btnMode125)
-        btnMode189 = findViewById(R.id.btnMode189)
         btnCycleChunk = findViewById(R.id.btnCycleChunk)
         btnCycleRxBuf = findViewById(R.id.btnCycleRxBuf)
         btnCycleConnTo = findViewById(R.id.btnCycleConnTo)
         btnCycleReadTo = findViewById(R.id.btnCycleReadTo)
-        btnToggleEntities = findViewById(R.id.btnToggleEntities)
         btnToggleLowRam = findViewById(R.id.btnToggleLowRam)
-        btnClearCache = findViewById(R.id.btnClearCache)
         btnResetStats = findViewById(R.id.btnResetStats)
         btnDisconnect = findViewById(R.id.btnDisconnect)
         usbManager = getSystemService(USB_SERVICE) as UsbManager
@@ -142,22 +132,6 @@ class MainActivity : AppCompatActivity() {
             val cur = UsbBridgeService.redirectDnsIp.get()
             val idx = DNS_PRESETS.indexOfFirst { it.first == cur }.let { if (it < 0) 0 else (it + 1) % DNS_PRESETS.size }
             UsbBridgeService.updateRedirectDns(DNS_PRESETS[idx].first)
-            updateOptionButtons()
-        }
-
-        btnModeAuto.setOnClickListener {
-            UsbBridgeService.protocolMode.set(UsbBridgeService.PROTO_AUTO)
-            UsbBridgeService.addLog("الوضع: تلقائي")
-            updateOptionButtons()
-        }
-        btnMode125.setOnClickListener {
-            UsbBridgeService.protocolMode.set(UsbBridgeService.PROTO_FORCE_125)
-            UsbBridgeService.addLog("الوضع: 1.2.5 فقط")
-            updateOptionButtons()
-        }
-        btnMode189.setOnClickListener {
-            UsbBridgeService.protocolMode.set(UsbBridgeService.PROTO_FORCE_189)
-            UsbBridgeService.addLog("الوضع: 1.8.9 فقط")
             updateOptionButtons()
         }
 
@@ -193,13 +167,6 @@ class MainActivity : AppCompatActivity() {
             updateOptionButtons()
         }
 
-        btnToggleEntities.setOnClickListener {
-            val next = !UsbBridgeService.translateEntities.get()
-            UsbBridgeService.translateEntities.set(next)
-            UsbBridgeService.addLog("الكيانات/اللاعبون: ${if (next) "مفعّل" else "متوقف"}")
-            updateOptionButtons()
-        }
-
         btnToggleLowRam.setOnClickListener {
             val next = !UsbBridgeService.lowRamMode.get()
             UsbBridgeService.lowRamMode.set(next)
@@ -207,7 +174,6 @@ class MainActivity : AppCompatActivity() {
             updateOptionButtons()
         }
 
-        btnClearCache.setOnClickListener { UsbBridgeService.clearServerCache() }
         btnResetStats.setOnClickListener { UsbBridgeService.resetCounters() }
 
         btnDisconnect.setOnClickListener {
@@ -232,11 +198,6 @@ class MainActivity : AppCompatActivity() {
         val dnsLabel = DNS_PRESETS.firstOrNull { it.first == curDns }?.second ?: "مخصّص"
         btnCycleDns.text = "سيرفر DNS: $dnsLabel ($curDns)"
 
-        val m = UsbBridgeService.protocolMode.get()
-        btnModeAuto.alpha = if (m == UsbBridgeService.PROTO_AUTO) 1.0f else 0.5f
-        btnMode125.alpha = if (m == UsbBridgeService.PROTO_FORCE_125) 1.0f else 0.5f
-        btnMode189.alpha = if (m == UsbBridgeService.PROTO_FORCE_189) 1.0f else 0.5f
-
         val ch = UsbBridgeService.usbChunkSize.get()
         val chLabel = when (ch) {
             1400 -> "أقصى سرعة"
@@ -248,7 +209,6 @@ class MainActivity : AppCompatActivity() {
         btnCycleRxBuf.text = "مخزن القراءة TCP: ${UsbBridgeService.tcpRxBufferSize.get() / 1024} KB"
         btnCycleConnTo.text = "مهلة اتصال: ${UsbBridgeService.connectTimeoutMs.get() / 1000}ث"
         btnCycleReadTo.text = "مهلة قراءة: ${UsbBridgeService.readTimeoutMs.get() / 1000}ث"
-        btnToggleEntities.text = "اللاعبون والكيانات (1.8.9): ${if (UsbBridgeService.translateEntities.get()) "مفعّل" else "متوقف"}"
         btnToggleLowRam.text = "وضع توفير الرام (PS2 Slim): ${if (UsbBridgeService.lowRamMode.get()) "مفعّل" else "متوقف"}"
     }
 

@@ -14,7 +14,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="PS2 Universal AOA Bridge v3.3"
+            android:text="PS2 AOA Net — anwortho"
             android:textColor="#38BDF8"
             android:textSize="20sp"
             android:textStyle="bold"
@@ -65,25 +65,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="وضع البروتوكول:"
-            android:textColor="#94A3B8"
-            android:textSize="12sp"
-            android:layout_marginTop="10dp" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginTop="4dp">
-            <Button android:id="@+id/btnModeAuto" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="تلقائي" android:textSize="12sp" />
-            <Button android:id="@+id/btnMode125" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="1.2.5" android:textSize="12sp" android:layout_marginStart="4dp" android:layout_marginEnd="4dp" />
-            <Button android:id="@+id/btnMode189" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="1.8.9" android:textSize="12sp" />
-        </LinearLayout>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="إعدادات سرعة النقل وحجم الإنترنت:"
+            android:text="إعدادات سرعة النقل والشبكة:"
             android:textColor="#94A3B8"
             android:textSize="12sp"
             android:layout_marginTop="10dp" />
@@ -114,29 +96,20 @@
         </LinearLayout>
 
         <Button
-            android:id="@+id/btnToggleEntities"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="اللاعبون والكيانات (1.8.9): مفعّل"
-            android:textSize="12sp"
-            android:layout_marginTop="6dp" />
-
-        <Button
             android:id="@+id/btnToggleLowRam"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="وضع توفير الرام (PS2 Slim): متوقف"
             android:textSize="12sp"
-            android:layout_marginTop="4dp" />
+            android:layout_marginTop="6dp" />
 
-        <LinearLayout
+        <Button
+            android:id="@+id/btnResetStats"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginTop="6dp">
-            <Button android:id="@+id/btnClearCache" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="مسح ذاكرة السيرفرات" android:textSize="11sp" />
-            <Button android:id="@+id/btnResetStats" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="تصفير العدادات" android:textSize="11sp" android:layout_marginStart="4dp" />
-        </LinearLayout>
+            android:text="تصفير العدادات"
+            android:textSize="12sp"
+            android:layout_marginTop="4dp" />
 
         <TextView
             android:id="@+id/tvLog"
