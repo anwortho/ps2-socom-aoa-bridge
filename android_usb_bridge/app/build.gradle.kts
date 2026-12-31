@@ -8,11 +8,11 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.opticraft.ps2usbbridge"
+        applicationId = "com.anwortho.ps2aoanet"
         minSdk = 21
         targetSdk = 34
-        versionCode = 13
-        versionName = "3.2"
+        versionCode = 14
+        versionName = "1.0-anwortho"
     }
 
     buildTypes {

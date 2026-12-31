@@ -1,12 +1,14 @@
 /*
- * aoa_ping.elf v0.2 — PS2 EE live diagnostic for usb_aoa.irx + fake_smap.irx
+ * aoa_ping.elf v0.3 — PS2 EE live diagnostic by anwortho
  *
- * Tests BOTH layers end-to-end:
- *   1. Loading usbd.irx -> usb_aoa.irx -> fake_smap.irx
- *   2. Phone USB AOA handshake (AOA_STATUS_CONNECTED)
- *   3. BridgeProtocol v2.0 CMD_PING (0x05) -> CMD_PONG (0x83)
- *   4. Raw Ethernet II ARP probe (10.0.2.15 -> 10.0.2.2) via CMD_RAW_ETH (0x10)
- *      and displays real TX/RX byte counts (no more 0-byte mystery!).
+ * Loads all 4 IOP modules (cdrom0: first for ISO/NetherSX2, then mass:/ and host:):
+ *   1. usbd.irx
+ *   2. usb_aoa.irx
+ *   3. fake_smap.irx
+ *   4. netman_aoa.irx
+ *
+ * Then checks USB AOA status and sends CMD_PING (0x05) + raw Ethernet II ARP probe
+ * (10.0.2.15 -> 10.0.2.2) via CMD_RAW_ETH (0x10), printing real TX/RX bytes.
  */
 #include <tamtypes.h>
 #include <kernel.h>
@@ -102,11 +104,11 @@ static int aoa_send_arp_probe(void)
     memset(pkt, 0, sizeof(pkt));
     memset(&pkt[0], 0xFF, 6);
     memcpy(&pkt[6], g_mac, 6);
-    pkt[12] = 0x08; pkt[13] = 0x06; /* ARP */
-    pkt[14] = 0x00; pkt[15] = 0x01; /* Ethernet */
-    pkt[16] = 0x08; pkt[17] = 0x00; /* IPv4 */
+    pkt[12] = 0x08; pkt[13] = 0x06;
+    pkt[14] = 0x00; pkt[15] = 0x01;
+    pkt[16] = 0x08; pkt[17] = 0x00;
     pkt[18] = 0x06; pkt[19] = 0x04;
-    pkt[20] = 0x00; pkt[21] = 0x01; /* Request */
+    pkt[20] = 0x00; pkt[21] = 0x01;
     memcpy(&pkt[22], g_mac, 6);
     memcpy(&pkt[28], g_ip, 4);
     memcpy(&pkt[38], g_gw, 4);
@@ -132,12 +134,12 @@ static int aoa_poll_reply(u8 *outCmd, u16 *outEthType)
     return 0;
 }
 
-static int load_irx_try(const char *mass_path, const char *host_path)
+static const char *load_irx_any(const char *cd_path, const char *mass_path, const char *host_path)
 {
-    int id = SifLoadModule(mass_path, 0, NULL);
-    if (id < 0)
-        id = SifLoadModule(host_path, 0, NULL);
-    return id;
+    if (SifLoadModule(cd_path, 0, NULL) >= 0) return "OK (cdrom0)";
+    if (SifLoadModule(mass_path, 0, NULL) >= 0) return "OK (mass)";
+    if (SifLoadModule(host_path, 0, NULL) >= 0) return "OK (host)";
+    return "FAIL";
 }
 
 int main(void)
@@ -150,17 +152,22 @@ int main(void)
     SifInitRpc(0);
     init_scr();
     scr_clear();
-    scr_printf("=== PS2 AOA Virtual Ethernet Diagnostic v0.2 ===\n");
-    scr_printf("[1] Loading usbd.irx     : %s\n", load_irx_try("mass:/usbd.irx", "host:usbd.irx") >= 0 ? "OK" : "FAIL");
-    scr_printf("[2] Loading usb_aoa.irx  : %s\n", load_irx_try("mass:/usb_aoa.irx", "host:usb_aoa.irx") >= 0 ? "OK" : "FAIL");
-    scr_printf("[3] Loading fake_smap.irx: %s\n", load_irx_try("mass:/fake_smap.irx", "host:fake_smap.irx") >= 0 ? "OK" : "SKIP/FAIL");
+    scr_printf("=== PS2 AOA Net Diagnostic v0.3 by anwortho ===\n");
+    scr_printf("[1] usbd.irx       : %s\n",
+               load_irx_any("cdrom0:\\USBD.IRX;1", "mass:/usbd.irx", "host:usbd.irx"));
+    scr_printf("[2] usb_aoa.irx    : %s\n",
+               load_irx_any("cdrom0:\\USB_AOA.IRX;1", "mass:/usb_aoa.irx", "host:usb_aoa.irx"));
+    scr_printf("[3] fake_smap.irx  : %s\n",
+               load_irx_any("cdrom0:\\FAKE_SMAP.IRX;1", "mass:/fake_smap.irx", "host:fake_smap.irx"));
+    scr_printf("[4] netman_aoa.irx : %s\n",
+               load_irx_any("cdrom0:\\NETMAN_AOA.IRX;1", "mass:/netman_aoa.irx", "host:netman_aoa.irx"));
 
     if (bind_aoa_rpc() < 0) {
         scr_printf("[ERR] Cannot bind usb_aoa.irx RPC 0x%08X\n", USB_AOA_RPC_ID);
         while (1) sleep_ms(100);
     }
 
-    scr_printf("[OK] Ready! Connect Android phone (OEA APK open).\n\n");
+    scr_printf("[OK] Ready! (On NetherSX2, Status 0x00 is expected.)\n\n");
     for (;;) {
         status = aoa_get_status();
         if (status != last_status) {
