@@ -1,0 +1,13 @@
+DECLARE_EXPORT_TABLE(netmanaoa, 1, 1)
+    DECLARE_EXPORT(_start)
+    DECLARE_EXPORT(_retonly)
+    DECLARE_EXPORT(_retonly)
+    DECLARE_EXPORT(_retonly)
+    DECLARE_EXPORT(netman_aoa_get_link)
+    DECLARE_EXPORT(netman_aoa_get_mac)
+    DECLARE_EXPORT(netman_aoa_send_eth)
+    DECLARE_EXPORT(netman_aoa_recv_eth)
+    DECLARE_EXPORT(netman_aoa_get_stats)
+END_EXPORT_TABLE
+
+void _retonly(void) {}

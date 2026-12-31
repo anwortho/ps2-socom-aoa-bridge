@@ -1,11 +1,9 @@
 # Neutrino modular config for AOA USB virtual Ethernet bridge
-# Place usb_aoa.irx and fake_smap.irx inside Neutrino's modules/ folder.
-# Reference: https://github.com/ps2max32/neutrino
+# Made by anwortho — place all 4 IRX files inside Neutrino's modules/ folder.
 
-name = "aoa-usb-net"
+name = "aoa-usb-net-anwortho"
 default = "false"
 
-# Load inside Emulation Environment (EE) so modules survive SifIopReset()
 [[module]]
 file = "usbd.irx"
 env = ["EE"]
@@ -16,4 +14,8 @@ env = ["EE"]
 
 [[module]]
 file = "fake_smap.irx"
+env = ["EE"]
+
+[[module]]
+file = "netman_aoa.irx"
 env = ["EE"]
