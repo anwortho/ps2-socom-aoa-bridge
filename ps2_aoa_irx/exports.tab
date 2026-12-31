@@ -1,0 +1,11 @@
+DECLARE_EXPORT_TABLE(usbaoa, 1, 1)
+    DECLARE_EXPORT(_start)
+    DECLARE_EXPORT(_retonly)
+    DECLARE_EXPORT(_retonly)
+    DECLARE_EXPORT(_retonly)
+    DECLARE_EXPORT(aoa_get_status)
+    DECLARE_EXPORT(aoa_send_bulk)
+    DECLARE_EXPORT(aoa_recv_bulk)
+END_EXPORT_TABLE
+
+void _retonly(void) {}

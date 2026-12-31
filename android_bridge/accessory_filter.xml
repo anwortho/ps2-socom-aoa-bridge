@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Compatible with both Opticraft v1.0 and Universal PS2 Bridge v2.0 -->
+    <usb-accessory
+        manufacturer="OptiCraft"
+        model="PS2-USB-Bridge"
+        version="1.0" />
+    <usb-accessory
+        manufacturer="PS2-Bridge"
+        model="PS2-USB-Bridge"
+        version="2.0" />
+</resources>

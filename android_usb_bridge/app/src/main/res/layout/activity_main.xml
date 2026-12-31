@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0F172A">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="14dp"
+        android:layoutDirection="rtl">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="PS2 Universal AOA Bridge v3.3"
+            android:textColor="#38BDF8"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:layout_marginTop="4dp" />
+
+        <TextView
+            android:id="@+id/tvStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="في انتظار توصيل كابل USB بـ PS2..."
+            android:textColor="#F8FAFC"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:background="#1E293B"
+            android:padding="10dp"
+            android:layout_marginTop="8dp" />
+
+        <TextView
+            android:id="@+id/tvStats"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="الاتصالات: 0/8 | إرسال: 0 KB | استقبال: 0 KB\nSLiRP ETH: RX 0 / TX 0 | DNS: 0 | رام: -- MB"
+            android:textColor="#CBD5E1"
+            android:textSize="12sp"
+            android:gravity="center"
+            android:background="#1E293B"
+            android:padding="8dp"
+            android:layout_marginTop="6dp" />
+
+        <Button
+            android:id="@+id/btnCycleDns"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="سيرفر DNS: PS Rewired (67.222.156.250)"
+            android:textSize="13sp"
+            android:layout_marginTop="8dp" />
+
+        <Button
+            android:id="@+id/btnCloseSockets"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="إغلاق كل الاتصالات العالقة (تحرير 8/8)"
+            android:textSize="13sp"
+            android:layout_marginTop="6dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="وضع البروتوكول:"
+            android:textColor="#94A3B8"
+            android:textSize="12sp"
+            android:layout_marginTop="10dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="4dp">
+            <Button android:id="@+id/btnModeAuto" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="تلقائي" android:textSize="12sp" />
+            <Button android:id="@+id/btnMode125" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="1.2.5" android:textSize="12sp" android:layout_marginStart="4dp" android:layout_marginEnd="4dp" />
+            <Button android:id="@+id/btnMode189" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="1.8.9" android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="إعدادات سرعة النقل وحجم الإنترنت:"
+            android:textColor="#94A3B8"
+            android:textSize="12sp"
+            android:layout_marginTop="10dp" />
+
+        <Button
+            android:id="@+id/btnCycleChunk"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="حجم دفعة USB: 1024 B (سريع)"
+            android:textSize="12sp"
+            android:layout_marginTop="4dp" />
+
+        <Button
+            android:id="@+id/btnCycleRxBuf"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="مخزن القراءة TCP: 8 KB"
+            android:textSize="12sp"
+            android:layout_marginTop="4dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="4dp">
+            <Button android:id="@+id/btnCycleConnTo" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="مهلة اتصال: 15ث" android:textSize="11sp" />
+            <Button android:id="@+id/btnCycleReadTo" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="مهلة قراءة: 45ث" android:textSize="11sp" android:layout_marginStart="4dp" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnToggleEntities"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="اللاعبون والكيانات (1.8.9): مفعّل"
+            android:textSize="12sp"
+            android:layout_marginTop="6dp" />
+
+        <Button
+            android:id="@+id/btnToggleLowRam"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="وضع توفير الرام (PS2 Slim): متوقف"
+            android:textSize="12sp"
+            android:layout_marginTop="4dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="6dp">
+            <Button android:id="@+id/btnClearCache" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="مسح ذاكرة السيرفرات" android:textSize="11sp" />
+            <Button android:id="@+id/btnResetStats" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="تصفير العدادات" android:textSize="11sp" android:layout_marginStart="4dp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvLog"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="لا توجد أحداث بعد..."
+            android:textColor="#A7F3D0"
+            android:textSize="11sp"
+            android:fontFamily="monospace"
+            android:background="#020617"
+            android:padding="8dp"
+            android:layout_marginTop="8dp" />
+
+        <Button
+            android:id="@+id/btnDisconnect"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="إيقاف الجسر"
+            android:layout_marginTop="8dp" />
+
+    </LinearLayout>
+</ScrollView>

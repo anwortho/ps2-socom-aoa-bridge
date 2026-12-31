@@ -1,0 +1,38 @@
+name: Build PS2 AOA IRX & Tools
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ps2:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/ps2dev/ps2dev:latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build deps
+        run: apk add --no-cache make
+
+      - name: Build usb_aoa.irx, fake_smap.irx, and aoa_ping.elf
+        run: |
+          export PS2DEV=/usr/local/ps2dev PS2SDK=/usr/local/ps2dev/ps2sdk
+          export PATH="$PS2DEV/bin:$PS2DEV/ee/bin:$PS2DEV/iop/bin:$PATH"
+          make -C ps2_aoa_irx clean all
+          make -C ps2_fake_smap clean all
+          make -C ee_aoa_ping clean all
+          mkdir -p out
+          cp ps2_aoa_irx/usb_aoa.irx out/
+          cp ps2_fake_smap/fake_smap.irx out/
+          cp ee_aoa_ping/aoa_ping.elf out/
+          cp "$PS2SDK/iop/irx/usbd.irx" out/ || true
+          ls -lh out/
+
+      - name: Upload PS2 bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ps2-socom-aoa-bundle
+          path: out/
