@@ -128,11 +128,16 @@ class MiniSlirpTcp(
                     val n = input.read(buf)
                     if (n <= 0) break
                     val chunk = buf.copyOf(n)
-                    synchronized(session) {
-                        if (session.closed) break
-                        sendTcpSegmentLocked(session, FLAG_PSH or FLAG_ACK, chunk)
-                        session.mySeq = (session.mySeq + n) and 0xFFFFFFFFL
+                    val stillOpen = synchronized(session) {
+                        if (session.closed) {
+                            false
+                        } else {
+                            sendTcpSegmentLocked(session, FLAG_PSH or FLAG_ACK, chunk)
+                            session.mySeq = (session.mySeq + n) and 0xFFFFFFFFL
+                            true
+                        }
                     }
+                    if (!stillOpen) break
                 }
                 synchronized(session) {
                     if (!session.closed) {
