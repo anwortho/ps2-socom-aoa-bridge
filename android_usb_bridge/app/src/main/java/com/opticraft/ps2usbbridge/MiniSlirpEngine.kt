@@ -145,7 +145,10 @@ class MiniSlirpEngine(
                 redirected = true
                 dnsRedirects.incrementAndGet()
                 log("SLiRP DNS Redirect: $qname -> $redirectDnsIp")
-                InetAddress.getByName(redirectDnsIp)
+                val lowerQname = (qname ?: "").lowercase()
+            val isLegacyPs2 = listOf("scea.com", "playstation.com", "gamespy.com", "openspy.net", "socom", "killzone", "sony.com", "easports.com").any { lowerQname.contains(it) }
+            val targetDns = if (isLegacyPs2) redirectDnsIp else "8.8.8.8"
+            InetAddress.getByName(targetDns)
             } else {
                 InetAddress.getByAddress(dstIp)
             }
