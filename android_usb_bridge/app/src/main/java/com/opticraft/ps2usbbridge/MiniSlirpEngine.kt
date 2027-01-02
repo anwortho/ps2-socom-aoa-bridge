@@ -52,6 +52,11 @@ class MiniSlirpEngine(
         redirectDnsIp = redirectDnsIp
     )
 
+    private val legacyKeywords = listOf(
+        "scea.com", "playstation.com", "gamespy.com", "openspy.net",
+        "socom", "killzone", "sony.com", "easports.com"
+    )
+
     private val redirectedSuffixes = listOf(
         "dnas.playstation.org",
         "pdonline.scea.com",
@@ -141,14 +146,19 @@ class MiniSlirpEngine(
         var redirected = false
         val effectiveDstIp = if (dstPort == 53) {
             val qname = parseDnsQname(payload)
-            if (qname != null && shouldRedirect(qname)) {
+            val isLegacyPs2 = qname != null && (
+                shouldRedirect(qname) ||
+                legacyKeywords.any { qname.contains(it) }
+            )
+            if (isLegacyPs2) {
                 redirected = true
                 dnsRedirects.incrementAndGet()
-                log("SLiRP DNS Redirect: $qname -> $redirectDnsIp")
-                val lowerQname = (qname ?: "").lowercase()
-            val isLegacyPs2 = listOf("scea.com", "playstation.com", "gamespy.com", "openspy.net", "socom", "killzone", "sony.com", "easports.com").any { lowerQname.contains(it) }
-            val targetDns = if (isLegacyPs2) redirectDnsIp else "8.8.8.8"
-            InetAddress.getByName(targetDns)
+                log("SLiRP DNS Revival: $qname -> $redirectDnsIp")
+                InetAddress.getByName(redirectDnsIp)
+            } else if (qname != null) {
+                redirected = true
+                log("SLiRP DNS General: $qname -> 8.8.8.8")
+                InetAddress.getByName("8.8.8.8")
             } else {
                 InetAddress.getByAddress(dstIp)
             }

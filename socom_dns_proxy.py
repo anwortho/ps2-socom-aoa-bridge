@@ -1,71 +1,68 @@
+#!/usr/bin/env python3
+"""
+Zero-dependency Split-DNS proxy for Termux (by anwortho).
+- Legacy PS2 domains (SOCOM, DNAS, Killzone, GameSpy, OpenSpy, EA) -> revival DNS
+  (default: 67.222.156.250 for PS Rewired; pass --redirect-ip 45.7.228.197 for OpenSpy/PS2 Online).
+- Modern / homebrew / custom game domains (e.g. OCH / restcraft.net) -> 8.8.8.8.
+
+Usage in Termux:
+  python3 socom_dns_proxy.py --port 5353 --redirect-ip 67.222.156.250
+"""
+import argparse
 import socket
-from dnslib import DNSRecord
 
-# سيرفر الإحياء لألعاب PS2 الأصلية (PS Rewired / OpenSpy)
-PS2_REVIVAL_DNS = "45.7.228.197"
-# سيرفر DNS عام للإنترنت والألعاب المعدلة / الحديثة
-GENERAL_DNS = "8.8.8.8"
+LEGACY_KEYWORDS = (
+    "scea.com", "playstation.com", "gamespy.com", "openspy.net",
+    "socom", "killzone", "sony.com", "easports.com", "dnas",
+)
 
-# النطاقات التي تُوجَّه إلى سيرفر الإحياء
-PS2_DOMAINS = [
-    "scea.com",
-    "playstation.com",
-    "gamespy.com",
-    "openspy.net",
-    "socom",
-    "killzone",
-    "sony.com",
-    "easports.com",
-]
 
-LISTEN_IP = "0.0.0.0"
-LISTEN_PORT = 5353
+def parse_qname(data: bytes) -> str:
+    if len(data) < 13:
+        return ""
+    i = 12
+    labels = []
+    while i < len(data):
+        length = data[i]
+        i += 1
+        if length == 0:
+            break
+        if (length & 0xC0) != 0 or i + length > len(data):
+            return ""
+        labels.append(data[i:i + length].decode("ascii", "ignore"))
+        i += length
+    return ".".join(labels).lower()
 
-def choose_upstream(domain_name):
-    d = str(domain_name).lower()
-    for target in PS2_DOMAINS:
-        if target in d:
-            return PS2_REVIVAL_DNS
-    return GENERAL_DNS
-
-def forward_query(data, upstream_ip):
-    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    sock.settimeout(3)
-    try:
-        sock.sendto(data, (upstream_ip, 53))
-        response, _ = sock.recvfrom(4096)
-        return response
-    except Exception as e:
-        print(f"[-] خطأ في الاتصال بـ {upstream_ip}: {e}")
-        return None
-    finally:
-        sock.close()
 
 def main():
-    server = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    server.bind((LISTEN_IP, LISTEN_PORT))
-    print(f"[+] Smart DNS Proxy يعمل على {LISTEN_IP}:{LISTEN_PORT}")
-    print(f"[+] PS2 الأصلية -> {PS2_REVIVAL_DNS}")
-    print(f"[+] المعدلة والإنترنت -> {GENERAL_DNS}\n")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--bind", default="0.0.0.0")
+    ap.add_argument("--port", type=int, default=5353)
+    ap.add_argument("--redirect-ip", default="67.222.156.250", help="PS Rewired / revival DNS")
+    ap.add_argument("--general-ip", default="8.8.8.8", help="General DNS for modern/homebrew games")
+    args = ap.parse_args()
+
+    srv = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    srv.bind((args.bind, args.port))
+    print(f"Split-DNS listening on {args.bind}:{args.port}")
+    print(f"  PS2 legacy -> {args.redirect_ip} | General/OCH -> {args.general_ip}")
 
     while True:
+        data, addr = srv.recvfrom(4096)
+        qname = parse_qname(data)
+        is_legacy = any(k in qname for k in LEGACY_KEYWORDS)
+        upstream = args.redirect_ip if is_legacy else args.general_ip
         try:
-            data, addr = server.recvfrom(4096)
-            request = DNSRecord.parse(data)
-            qname = request.q.qname
-            upstream = choose_upstream(qname)
-
-            mode = "PS2-OLD" if upstream == PS2_REVIVAL_DNS else "GENERAL"
-            print(f"[{mode}] {qname} -> {upstream}")
-
-            response = forward_query(data, upstream)
-            if response:
-                server.sendto(response, addr)
-        except KeyboardInterrupt:
-            print("\n[!] تم إيقاف البروكسي.")
-            break
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as cli:
+                cli.settimeout(3.0)
+                cli.sendto(data, (upstream, 53))
+                reply, _ = cli.recvfrom(4096)
+            srv.sendto(reply, addr)
+            tag = "REVIVAL" if is_legacy else "GENERAL"
+            print(f"[{tag}] {qname or '?'} -> {upstream}")
         except Exception as e:
-            print(f"[-] خطأ: {e}")
+            print(f"[ERR] {qname or '?'} via {upstream}: {e}")
+
 
 if __name__ == "__main__":
     main()
