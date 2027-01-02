@@ -2,7 +2,7 @@
 #include "usbaoa.h"
 
 #define MODNAME "opticraft_usb_aoa"
-IRX_ID(MODNAME, 1, 2);
+IRX_ID(MODNAME, 1, 3);
 
 extern struct irx_export_table _exp_usbaoa;
 
@@ -20,6 +20,7 @@ extern struct irx_export_table _exp_usbaoa;
 #define AOA_REQ_START          53
 
 #define AOA_RPC_BUF_SIZE       1600
+#define AOA_RX_RING_SLOTS      8
 
 typedef struct {
     u32 flags;
@@ -27,11 +28,16 @@ typedef struct {
     u8  data[AOA_MAX_XFER_SIZE];
 } aoa_xfer_t;
 
+typedef struct {
+    u16 len;
+    u8  data[AOA_MAX_XFER_SIZE];
+} aoa_rx_slot_t;
+
 static const char *g_aoaStrings[6] = {
     "OptiCraft",
     "PS2-USB-Bridge",
     "Universal PS2 AOA USB Internet Bridge",
-    "1.0",
+    "1.3",
     "https://ocheritage.vercel.app",
     "PS2SLIM-001"
 };
@@ -54,9 +60,9 @@ static volatile int g_ctrlDone = 0;
 static volatile int g_ctrlResult = -1;
 
 static volatile int g_inPending = 0;
-static volatile int g_inDone = 0;
-static volatile int g_inResult = -1;
-static volatile int g_inBytes = 0;
+static volatile int g_rxHead = 0;
+static volatile int g_rxTail = 0;
+static volatile u32 g_rxDrops = 0;
 
 static volatile int g_outDone = 0;
 static volatile int g_outResult = -1;
@@ -64,8 +70,9 @@ static volatile int g_outBytes = 0;
 
 static u16 g_aoaProtocol __attribute__((aligned(16)));
 static u8  g_rpcBuf[AOA_RPC_BUF_SIZE] __attribute__((aligned(16)));
-static u8  g_rxBuf[AOA_MAX_XFER_SIZE] __attribute__((aligned(16)));
+static u8  g_rxDmaBuf[AOA_MAX_XFER_SIZE] __attribute__((aligned(16)));
 static u8  g_txBuf[AOA_MAX_XFER_SIZE] __attribute__((aligned(16)));
+static aoa_rx_slot_t g_rxRing[AOA_RX_RING_SLOTS];
 
 static SifRpcDataQueue_t  g_rpcQueue __attribute__((aligned(16)));
 static SifRpcServerData_t g_rpcServer __attribute__((aligned(16)));
@@ -84,12 +91,30 @@ static void ctrl_callback(int resultCode, int bytes, void *arg)
     g_ctrlDone = 1;
 }
 
+static void aoa_arm_bulk_in_locked(void);
+
 static void bulk_in_callback(int resultCode, int bytes, void *arg)
 {
     (void)arg;
-    g_inResult = resultCode;
-    g_inBytes = bytes;
-    g_inDone = 1;
+    g_inPending = 0;
+
+    if (resultCode == USB_RC_OK && bytes > 0) {
+        int next = (g_rxHead + 1) % AOA_RX_RING_SLOTS;
+        if (next == g_rxTail) {
+            /* Ring full: drop oldest slot so newest packet is preserved */
+            g_rxTail = (g_rxTail + 1) % AOA_RX_RING_SLOTS;
+            g_rxDrops++;
+        }
+        u32 n = (u32)bytes;
+        if (n > AOA_MAX_XFER_SIZE) n = AOA_MAX_XFER_SIZE;
+        g_rxRing[g_rxHead].len = (u16)n;
+        memcpy(g_rxRing[g_rxHead].data, g_rxDmaBuf, n);
+        g_rxHead = next;
+    }
+
+    if ((g_status & AOA_STATUS_CONNECTED) && g_epBulkIn >= 0) {
+        aoa_arm_bulk_in_locked();
+    }
 }
 
 static void bulk_out_callback(int resultCode, int bytes, void *arg)
@@ -98,6 +123,19 @@ static void bulk_out_callback(int resultCode, int bytes, void *arg)
     g_outResult = resultCode;
     g_outBytes = bytes;
     g_outDone = 1;
+}
+
+static void aoa_arm_bulk_in_locked(void)
+{
+    int rc;
+    if (!(g_status & AOA_STATUS_CONNECTED) || g_epBulkIn < 0 || g_inPending)
+        return;
+
+    g_inPending = 1;
+    rc = sceUsbdBulkTransfer(g_epBulkIn, g_rxDmaBuf, AOA_MAX_XFER_SIZE,
+                             bulk_in_callback, NULL);
+    if (rc != USB_RC_OK)
+        g_inPending = 0;
 }
 
 static int aoa_control_transfer(u8 bmRequestType, u8 bRequest, u16 wValue,
@@ -134,21 +172,6 @@ static int aoa_send_string(u16 index, const char *str)
         (void *)str,
         len
     );
-}
-
-static void aoa_arm_bulk_in(void)
-{
-    int rc;
-    if (!(g_status & AOA_STATUS_CONNECTED) || g_epBulkIn < 0 || g_inPending)
-        return;
-
-    g_inDone = 0;
-    g_inResult = -1;
-    g_inBytes = 0;
-    rc = sceUsbdBulkTransfer(g_epBulkIn, g_rxBuf, AOA_MAX_XFER_SIZE,
-                             bulk_in_callback, NULL);
-    if (rc == USB_RC_OK)
-        g_inPending = 1;
 }
 
 /* ---- Exported IOP Library API (used directly by fake_smap.irx) ---- */
@@ -192,20 +215,16 @@ int aoa_recv_bulk(void *outData, u32 outCap)
         return 0;
 
     if (g_rxSema >= 0) WaitSema(g_rxSema);
-    if ((g_status & AOA_STATUS_CONNECTED) && g_epBulkIn >= 0) {
-        if (!g_inPending) {
-            aoa_arm_bulk_in();
-        } else if (g_inDone) {
-            g_inPending = 0;
-            if (g_inResult == USB_RC_OK && g_inBytes > 0) {
-                u32 n = (u32)g_inBytes;
-                if (n > outCap) n = outCap;
-                if (n > AOA_MAX_XFER_SIZE) n = AOA_MAX_XFER_SIZE;
-                memcpy(outData, g_rxBuf, n);
-                recvd = (int)n;
-            }
-            aoa_arm_bulk_in();
-        }
+    if (g_rxHead != g_rxTail) {
+        u32 n = (u32)g_rxRing[g_rxTail].len;
+        if (n > outCap) n = outCap;
+        if (n > AOA_MAX_XFER_SIZE) n = AOA_MAX_XFER_SIZE;
+        memcpy(outData, g_rxRing[g_rxTail].data, n);
+        g_rxTail = (g_rxTail + 1) % AOA_RX_RING_SLOTS;
+        recvd = (int)n;
+    }
+    if (!g_inPending && (g_status & AOA_STATUS_CONNECTED) && g_epBulkIn >= 0) {
+        aoa_arm_bulk_in_locked();
     }
     if (g_rxSema >= 0) SignalSema(g_rxSema);
     return recvd;
@@ -324,10 +343,13 @@ static void aoa_open_accessory(int devId)
 
     g_devId = devId;
     g_inPending = 0;
-    g_inDone = 0;
+    g_rxHead = 0;
+    g_rxTail = 0;
+    g_rxDrops = 0;
     g_status = AOA_STATUS_CONNECTED;
-    printf("[%s] AOA connected inMax=%u outMax=%u\n", MODNAME, g_bulkInMaxPkt, g_bulkOutMaxPkt);
-    aoa_arm_bulk_in();
+    printf("[%s] AOA connected inMax=%u outMax=%u (8-slot RX ring)\n",
+           MODNAME, g_bulkInMaxPkt, g_bulkOutMaxPkt);
+    aoa_arm_bulk_in_locked();
 }
 
 static void aoa_worker_thread(void *arg)
@@ -399,7 +421,8 @@ static int usb_disconnect(int devId)
     if (devId == g_devId) {
         g_status = 0;
         g_inPending = 0;
-        g_inDone = 0;
+        g_rxHead = 0;
+        g_rxTail = 0;
         if (g_epBulkIn >= 0) { sceUsbdClosePipe(g_epBulkIn); g_epBulkIn = -1; }
         if (g_epBulkOut >= 0) { sceUsbdClosePipe(g_epBulkOut); g_epBulkOut = -1; }
         if (g_epCtrl >= 0) { sceUsbdClosePipe(g_epCtrl); g_epCtrl = -1; }
@@ -425,7 +448,7 @@ static void *rpc_handler(int cmd, void *buf, int size)
     switch (cmd) {
     case USB_AOA_RPC_GET_STATUS:
         xfer->flags = aoa_get_status();
-        xfer->length = 0;
+        xfer->length = g_rxDrops;
         return xfer;
 
     case USB_AOA_RPC_SEND_BULK: {
@@ -500,6 +523,6 @@ int _start(int argc, char *argv[])
         return MODULE_NO_RESIDENT_END;
     StartThread(thid, NULL);
 
-    printf("[%s] Loaded v1.2 (SIF RPC 0x%08X + IOP export 'usbaoa')\n", MODNAME, USB_AOA_RPC_ID);
+    printf("[%s] Loaded v1.3 (8-slot RX ring + RPC 0x%08X)\n", MODNAME, USB_AOA_RPC_ID);
     return MODULE_RESIDENT_END;
 }
